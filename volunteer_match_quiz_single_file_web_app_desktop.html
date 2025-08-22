@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Match Quiz</title>
+  <meta name="description" content="A fun, professional volunteer personality quiz that recommends a demographic and roles." />
+  <style>
+    :root{
+      --primary:#f24141; /* brand red */
+      --bg:#f8f9fb; /* soft off-white */
+      --card:#ffffff; /* white */
+      --text:#1b1f24; /* dark */
+      --muted:#667085; /* grey */
+      --border:#e6e7eb; /* light border */
+      --success:#16a34a;
+      --shadow:0 10px 25px rgba(0,0,0,.06);
+      --radius:18px;
+      --radius-sm:12px;
+      --maxw:920px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background:linear-gradient(180deg, #fff, var(--bg));
+      color:var(--text);
+    }
+    header{
+      border-bottom:1px solid var(--border);
+      background:#fff7f7;
+    }
+    .wrap{max-width:var(--maxw);margin:0 auto;padding:24px}
+    .brand{
+      display:flex;align-items:center;gap:14px;font-weight:700
+    }
+    .brand .logo{width:40px;height:40px;border-radius:12px;background:var(--primary);display:grid;place-items:center;color:#fff;font-weight:800;box-shadow:var(--shadow)}
+    .brand .title{font-size:20px}
+
+    main{padding:32px 24px}
+    .container{max-width:var(--maxw);margin:0 auto}
+
+    .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:28px}
+    .flex{display:flex;gap:24px}
+    .center{display:grid;place-items:center}
+
+    .progress{height:10px;background:#f0f1f4;border-radius:999px;overflow:hidden;border:1px solid var(--border)}
+    .progress>span{display:block;height:100%;background:var(--primary);width:0%;transition:width .35s ease}
+
+    h1{font-size:32px;margin:8px 0 0}
+    .subtitle{color:var(--muted);margin:6px 0 0}
+
+    .q-card{margin-top:24px}
+    .q-text{font-size:20px;font-weight:700;margin-bottom:16px}
+
+    .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .choice{border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;cursor:pointer;transition:transform .08s ease, border-color .12s ease, background .12s ease; background:#fff; display:flex; align-items:center; gap:12px}
+    .choice:hover{transform:translateY(-1px);border-color:#e2c7c7;background:#fffafa}
+    .choice.selected{border-color:var(--primary);box-shadow:0 0 0 3px rgba(242,65,65,.1)}
+    .choice .lbl{font-weight:600}
+    .choice .hint{color:var(--muted);font-size:13px;margin-top:6px}
+
+    .actions{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+    .btn{appearance:none;border:1px solid var(--border);background:#fff;border-radius:12px;padding:12px 16px;cursor:pointer;font-weight:700}
+    .btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+    .btn.ghost{background:transparent}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+
+    .left-col{flex:2}
+    .right-col{flex:1}
+
+    .illustration{background:linear-gradient(180deg,#fff, #fff7f7);border:1px solid var(--border);border-radius:16px;padding:16px}
+    .illus-label{font-size:12px;color:var(--muted);margin-top:8px;text-align:center}
+
+    /* Result styles */
+    .result-header{display:flex;align-items:center;gap:12px}
+    .badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:999px;padding:6px 10px;font-size:12px;color:var(--muted);background:#fff}
+    .demographic{font-size:28px;font-weight:800;margin:8px 0}
+    .blurb{color:var(--muted);line-height:1.6}
+    .roles{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+    .chip{border:1px solid var(--border);border-radius:999px;padding:8px 12px;background:#fff}
+
+    .share-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}
+
+    .footer-note{color:var(--muted);font-size:12px;margin-top:18px}
+
+    /* Admin */
+    .admin-toggle{position:fixed;bottom:18px;right:18px;z-index:20}
+    .admin-panel{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;padding:20px}
+    .admin-panel .panel{background:#fff;border-radius:16px;max-width:860px;width:100%;padding:18px;box-shadow:var(--shadow)}
+    .admin-panel .row{display:flex;gap:12px;align-items:center;margin:8px 0}
+    textarea{width:100%;min-height:220px;font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;border:1px solid var(--border);border-radius:12px;padding:10px;background:#fff}
+
+    @media (max-width: 960px){
+      .choices{grid-template-columns:1fr}
+      .flex{flex-direction:column}
+      .right-col{order:-1}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap brand">
+      <div class="logo" aria-hidden="true">
+        <!-- Simple volunteer heart-hand SVG -->
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 21s-6.5-4.35-9.5-7.35C.5 11.65.5 8.5 2.5 6.5s4.5-1.67 6 0l.5.5.5-.5c1.5-1.67 4-2 6 0s2 5.15 0 7.15S12 21 12 21Z" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="title">Volunteer Match Quiz</div>
+      <div style="margin-left:auto" class="badge">Desktop • Professional & Friendly</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div class="card">
+        <div class="flex">
+          <div class="left-col">
+            <div class="progress" aria-label="progress"><span id="progressBar"></span></div>
+            <h1 id="heroTitle">Find your best-fit volunteering path</h1>
+            <p class="subtitle" id="heroSubtitle">Answer a few quick questions (≈3 minutes). We'll match you to a community and suggest roles you’ll enjoy.</p>
+
+            <div class="q-card" id="quizArea" aria-live="polite"></div>
+
+            <div class="actions">
+              <button class="btn" id="btnBack" disabled>Back</button>
+              <div style="display:flex;gap:8px">
+                <button class="btn ghost" id="btnSkip" style="display:none">Skip</button>
+                <button class="btn primary" id="btnNext" disabled>Next</button>
+              </div>
+            </div>
+          </div>
+          <div class="right-col">
+            <div class="illustration">
+              <!-- Inline SVG illustration panel. Keeps it lightweight but friendly. -->
+              <svg viewBox="0 0 280 200" width="100%" height="160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Volunteer themed graphic">
+                <defs>
+                  <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#fff" />
+                    <stop offset="100%" stop-color="#fff7f7" />
+                  </linearGradient>
+                </defs>
+                <rect x="0" y="0" width="280" height="200" rx="16" fill="url(#g1)" stroke="#e6e7eb"/>
+                <!-- People shapes -->
+                <circle cx="70" cy="90" r="24" fill="#ffd7d7"/>
+                <rect x="52" y="114" width="36" height="46" rx="8" fill="#fff" stroke="#f0dede"/>
+
+                <circle cx="140" cy="80" r="26" fill="#ffb4b4"/>
+                <rect x="118" y="108" width="44" height="56" rx="10" fill="#fff" stroke="#f0dede"/>
+
+                <circle cx="210" cy="96" r="22" fill="#ffc6c6"/>
+                <rect x="192" y="118" width="36" height="42" rx="8" fill="#fff" stroke="#f0dede"/>
+
+                <!-- Heart -->
+                <path d="M138 30c7-9 22-9 29 1 7 9 3 22-7 29-7 5-16 11-22 16-6-5-15-11-22-16-10-7-14-20-7-29 7-10 22-10 29-1z" fill="var(--primary)" opacity="0.7"/>
+              </svg>
+              <div class="illus-label">We’ll never store your answers.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultCard" class="card" style="display:none;margin-top:18px"></div>
+    </div>
+  </main>
+
+  <button class="btn admin-toggle" id="toggleAdmin">Admin</button>
+  <div class="admin-panel" id="adminPanel" aria-hidden="true">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <h3 style="margin:0">Quiz Config (no-code editor)</h3>
+        <div style="display:flex;gap:8px">
+          <button class="btn" id="btnImport">Import JSON</button>
+          <button class="btn" id="btnExport">Export JSON</button>
+          <button class="btn primary" id="btnApply">Apply & Restart</button>
+          <button class="btn" id="btnCloseAdmin">Close</button>
+        </div>
+      </div>
+      <p class="subtitle">Edit text below or paste your exported JSON. No coding required.</p>
+      <textarea id="configEditor" aria-label="Quiz configuration JSON"></textarea>
+      <div class="footer-note">Tip: Keep a backup by exporting before you edit. Changes are only saved in this browser until you export.</div>
+    </div>
+  </div>
+
+  <!-- Default configuration as JSON -->
+  <script type="application/json" id="quiz-config">
+  {
+    "branding": {
+      "title": "Volunteer Match Quiz",
+      "subtitle": "Answer a few quick questions (≈3 minutes). We'll match you to a community and suggest roles you’ll enjoy.",
+      "primary": "#f24141"
+    },
+    "demographics": {
+      "nursingHome": {
+        "label": "Nursing Home Seniors",
+        "blurb": "You’re calm, patient, and steady — perfect for nurturing one-on-one connections in residential eldercare settings.",
+        "cardTagline": "Caring heart • Gentle presence"
+      },
+      "aacSeniors": {
+        "label": "Active Ageing Centre Seniors",
+        "blurb": "You bring energy and friendly leadership — great for group activities, light facilitation, and social events.",
+        "cardTagline": "High-energy • Community vibes"
+      },
+      "diffAbled": {
+        "label": "Differently Abled Persons",
+        "blurb": "You value inclusion and adaptability — ideal for accessible programs and patient, strengths-based support.",
+        "cardTagline": "Inclusive • Adaptive ally"
+      },
+      "youth": {
+        "label": "Children / Youth",
+        "blurb": "You’re encouraging and hands-on — awesome for mentoring, coaching, and creative learning spaces.",
+        "cardTagline": "Mentoring • Creative spark"
+      }
+    },
+    "roles": {
+      "media": "Media (Social Media / Photography)",
+      "facil": "Workshop Facilitation / Programmes",
+      "befriend": "Befriender",
+      "coaching": "Academic Coaching",
+      "event": "Event Support",
+      "mentor": "Mentor"
+    },
+    "questions": [
+      {
+        "id": "settingPreference",
+        "text": "Which setting sounds most like you?",
+        "choices": [
+          {"label": "Quiet, steady one-to-one interactions", "weights": {"nursingHome": 2, "diffAbled": 1}, "roles": {"befriend": 2}},
+          {"label": "Lively centre with group activities", "weights": {"aacSeniors": 2, "youth": 1}, "roles": {"facil": 2, "event": 1}},
+          {"label": "Inclusive spaces with varied needs", "weights": {"diffAbled": 2}, "roles": {"befriend": 1, "mentor": 1}},
+          {"label": "Dynamic and playful environments", "weights": {"youth": 2}, "roles": {"mentor": 2, "coaching": 1}}
+        ]
+      },
+      {
+        "id": "energy",
+        "text": "Your natural energy on a typical day is…",
+        "choices": [
+          {"label": "Calm, gentle, and patient", "weights": {"nursingHome": 2}, "roles": {"befriend": 2}},
+          {"label": "Friendly and upbeat", "weights": {"aacSeniors": 2}, "roles": {"facil": 1, "event": 1}},
+          {"label": "Adaptive and observant", "weights": {"diffAbled": 2}, "roles": {"befriend": 1}},
+          {"label": "High-energy and playful", "weights": {"youth": 2}, "roles": {"mentor": 1, "coaching": 1}}
+        ]
+      },
+      {
+        "id": "communication",
+        "text": "Which communication style fits you best?",
+        "choices": [
+          {"label": "Listening deeply and building trust", "weights": {"nursingHome": 2}, "roles": {"befriend": 2}},
+          {"label": "Facilitating groups and keeping things moving", "weights": {"aacSeniors": 2}, "roles": {"facil": 2, "event": 1}},
+          {"label": "Simplifying tasks and adapting on the fly", "weights": {"diffAbled": 2}, "roles": {"mentor": 1, "befriend": 1}},
+          {"label": "Cheering, guiding, and coaching", "weights": {"youth": 2}, "roles": {"mentor": 2, "coaching": 2}}
+        ]
+      },
+      {
+        "id": "creative",
+        "text": "Pick the project that excites you most.",
+        "choices": [
+          {"label": "Capture stories through photos/videos", "weights": {"aacSeniors": 1, "youth": 1}, "roles": {"media": 3}},
+          {"label": "Design a mini workshop", "weights": {"aacSeniors": 2}, "roles": {"facil": 3}},
+          {"label": "Host a friendly chat circle", "weights": {"nursingHome": 2, "diffAbled": 1}, "roles": {"befriend": 3}},
+          {"label": "Coach a student through a challenge", "weights": {"youth": 2}, "roles": {"coaching": 3, "mentor": 1}}
+        ]
+      },
+      {
+        "id": "impact",
+        "text": "What kind of impact motivates you right now?",
+        "choices": [
+          {"label": "Providing steady companionship", "weights": {"nursingHome": 2}, "roles": {"befriend": 2}},
+          {"label": "Building community and connection", "weights": {"aacSeniors": 2}, "roles": {"facil": 1, "event": 1}},
+          {"label": "Championing inclusion and access", "weights": {"diffAbled": 2}, "roles": {"befriend": 1, "media": 1}},
+          {"label": "Shaping young minds and confidence", "weights": {"youth": 2}, "roles": {"mentor": 2, "coaching": 1}}
+        ]
+      },
+      {
+        "id": "skills",
+        "text": "Which skill would you like to use most?",
+        "choices": [
+          {"label": "Empathy and patience", "weights": {"nursingHome": 2, "diffAbled": 1}, "roles": {"befriend": 2}},
+          {"label": "Group leading and planning", "weights": {"aacSeniors": 2}, "roles": {"facil": 2, "event": 1}},
+          {"label": "Problem-solving and adapting", "weights": {"diffAbled": 2}, "roles": {"mentor": 1, "befriend": 1}},
+          {"label": "Guiding and explaining concepts", "weights": {"youth": 2}, "roles": {"coaching": 2, "mentor": 1}}
+        ]
+      },
+      {
+        "id": "pace",
+        "text": "Pick a pace that suits you.",
+        "choices": [
+          {"label": "Unhurried and consistent", "weights": {"nursingHome": 2}, "roles": {"befriend": 1}},
+          {"label": "Brisk and social", "weights": {"aacSeniors": 2}, "roles": {"event": 1, "facil": 1}},
+          {"label": "Variable, depending on the person", "weights": {"diffAbled": 2}},
+          {"label": "Lively and dynamic", "weights": {"youth": 2}, "roles": {"mentor": 1}}
+        ]
+      },
+      {
+        "id": "comfort",
+        "text": "Which scenario are you most comfortable with?",
+        "choices": [
+          {"label": "Visiting residents in a nursing home", "weights": {"nursingHome": 3}},
+          {"label": "Hosting activities at a community centre", "weights": {"aacSeniors": 3}},
+          {"label": "Supporting persons with different abilities", "weights": {"diffAbled": 3}},
+          {"label": "Engaging children or youth in learning", "weights": {"youth": 3}}
+        ]
+      },
+      {
+        "id": "tools",
+        "text": "Pick a tool you’d happily use for volunteering.",
+        "choices": [
+          {"label": "Camera / phone for stories", "weights": {"aacSeniors": 1, "youth": 1}, "roles": {"media": 3}},
+          {"label": "Lesson plan or activity kit", "weights": {"aacSeniors": 1, "youth": 1}, "roles": {"facil": 2, "coaching": 2}},
+          {"label": "Conversation starters", "weights": {"nursingHome": 1, "diffAbled": 1}, "roles": {"befriend": 2}},
+          {"label": "Event checklist and floorplan", "weights": {"aacSeniors": 1}, "roles": {"event": 3}}
+        ]
+      },
+      {
+        "id": "time",
+        "text": "Your preferred commitment style is…",
+        "choices": [
+          {"label": "Short, regular sessions (1–2 hrs)", "weights": {"aacSeniors": 1, "nursingHome": 1}, "roles": {"befriend": 1, "event": 1}},
+          {"label": "Project-based (e.g., 4–6 weeks)", "weights": {"youth": 1, "diffAbled": 1}, "roles": {"facil": 1, "media": 1}},
+          {"label": "Academic term or semester", "weights": {"youth": 2}, "roles": {"coaching": 2, "mentor": 1}},
+          {"label": "Flexible — place me where needed", "weights": {"diffAbled": 1, "aacSeniors": 1}, "roles": {"event": 1}}
+        ]
+      }
+    ],
+    "cta": {
+      "primary": "Next",
+      "back": "Back",
+      "restart": "Restart",
+      "download": "Download Result Card",
+      "copy": "Copy Share Link"
+    }
+  }
+  </script>
+
+  <script>
+    // --- Utility helpers ---
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
+    // Load config from script tag or localStorage override
+    function loadConfig(){
+      const raw = localStorage.getItem('volquiz.config.json') || document.getElementById('quiz-config').textContent;
+      const cfg = JSON.parse(raw);
+      // Apply brand color to CSS
+      if (cfg.branding?.primary) document.documentElement.style.setProperty('--primary', cfg.branding.primary);
+      $('#heroTitle').textContent = cfg.branding?.title || 'Volunteer Match Quiz';
+      $('#heroSubtitle').textContent = cfg.branding?.subtitle || '';
+      return cfg;
+    }
+
+    let CONFIG = loadConfig();
+
+    // State
+    const state = {
+      step: 0,
+      answers: {}, // id -> choice index
+      scoresDemo: { nursingHome:0, aacSeniors:0, diffAbled:0, youth:0 },
+      scoresRole: { media:0, facil:0, befriend:0, coaching:0, event:0, mentor:0 }
+    };
+
+    // Render a question
+    function renderStep(){
+      const q = CONFIG.questions[state.step];
+      const total = CONFIG.questions.length;
+      const area = $('#quizArea');
+      $('#progressBar').style.width = ((state.step)/total*100)+"%";
+      $('#btnBack').disabled = state.step===0;
+      $('#btnNext').disabled = (state.answers[q?.id]===undefined);
+      $('#btnNext').textContent = state.step === total-1 ? 'See my match' : (CONFIG.cta?.primary || 'Next');
+
+      if (!q){ area.innerHTML = ''; return; }
+
+      const selected = state.answers[q.id];
+      area.innerHTML = `
+        <div class="q-text">${q.text}</div>
+        <div class="choices" role="listbox" aria-label="answer choices">
+          ${q.choices.map((c, idx)=>`
+            <button class="choice ${selected===idx?'selected':''}" data-idx="${idx}" aria-selected="${selected===idx}">
+              <div>
+                <div class="lbl">${c.label}</div>
+                ${c.hint?`<div class=hint>${c.hint}</div>`:''}
+              </div>
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      $$('.choice', area).forEach(btn => btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        state.answers[q.id] = idx;
+        renderStep();
+        $('#btnNext').disabled = false;
+      }));
+    }
+
+    function applyAnswer(stepIdx){
+      const q = CONFIG.questions[stepIdx];
+      const idx = state.answers[q.id];
+      if (idx===undefined) return;
+      const choice = q.choices[idx];
+      // Apply demographic weights
+      if (choice.weights){
+        Object.entries(choice.weights).forEach(([k,v])=>{
+          state.scoresDemo[k] = (state.scoresDemo[k]||0) + v;
+        });
+      }
+      // Apply role weights
+      if (choice.roles){
+        Object.entries(choice.roles).forEach(([k,v])=>{
+          state.scoresRole[k] = (state.scoresRole[k]||0) + v;
+        });
+      }
+    }
+
+    function computeResult(){
+      // Aggregate all answers
+      state.scoresDemo = { nursingHome:0, aacSeniors:0, diffAbled:0, youth:0 };
+      state.scoresRole = { media:0, facil:0, befriend:0, coaching:0, event:0, mentor:0 };
+      CONFIG.questions.forEach((_, i)=>applyAnswer(i));
+
+      // Determine top demographic
+      const entries = Object.entries(state.scoresDemo);
+      entries.sort((a,b)=>b[1]-a[1]);
+      const topScore = entries[0][1];
+      const tied = entries.filter(e=>e[1]===topScore).map(e=>e[0]);
+
+      let chosen = tied[0];
+      if (tied.length>1){
+        // Tie-breaker using stated preferences
+        const pref1 = CONFIG.questions.find(q=>q.id==='comfort');
+        const pref2 = CONFIG.questions.find(q=>q.id==='settingPreference');
+        const c1 = state.answers[pref1?.id];
+        const c2 = state.answers[pref2?.id];
+        const candidates = new Set(tied);
+        // Helper to score choice alignment
+        function scoreChoiceToDemos(q, idx){
+          if (!q || idx===undefined) return {};
+          const w = q.choices[idx].weights || {};
+          return w;
+        }
+        const w1 = scoreChoiceToDemos(pref1, c1);
+        const w2 = scoreChoiceToDemos(pref2, c2);
+        const merged = {};
+        [...candidates].forEach(d=>{
+          merged[d] = (w1[d]||0) + (w2[d]||0);
+        });
+        const best = Object.entries(merged).sort((a,b)=>b[1]-a[1]);
+        if (best.length && best[0][1]!==best[best.length-1][1]){
+          chosen = best[0][0];
+        } else {
+          // final fallback: alphabetical to keep deterministic
+          chosen = tied.sort()[0];
+        }
+      }
+
+      // Determine top 2 roles
+      const roleEntries = Object.entries(state.scoresRole).sort((a,b)=>b[1]-a[1]);
+      const topRoles = roleEntries.slice(0,2).map(e=>e[0]);
+
+      return { demographic: chosen, topRoles };
+    }
+
+    function renderResult(){
+      const { demographic, topRoles } = computeResult();
+      const d = CONFIG.demographics[demographic];
+      const rLabels = topRoles.map(k=>CONFIG.roles[k]);
+
+      const resultEl = $('#resultCard');
+      resultEl.style.display = 'block';
+
+      // Update progress to full
+      $('#progressBar').style.width = '100%';
+
+      resultEl.innerHTML = `
+        <div class="result-header">
+          <div class="badge">Your match</div>
+        </div>
+        <div class="demographic">${d.label}</div>
+        <p class="blurb">${d.blurb}</p>
+        <div class="roles" aria-label="suggested roles">
+          ${rLabels.map(l=>`<span class="chip">${l}</span>`).join('')}
+        </div>
+        <div class="share-row">
+          <button class="btn primary" id="btnDownload">${CONFIG.cta?.download || 'Download Result Card'}</button>
+          <button class="btn" id="btnCopy">${CONFIG.cta?.copy || 'Copy Share Link'}</button>
+          <button class="btn" id="btnRestart">${CONFIG.cta?.restart || 'Restart'}</button>
+        </div>
+        <div class="footer-note">This quiz does not collect or store data. You can share your match using the link above.</div>
+      `;
+
+      $('#btnRestart').addEventListener('click', ()=>{
+        Object.assign(state, { step:0, answers:{}, scoresDemo:{ nursingHome:0,aacSeniors:0,diffAbled:0,youth:0 }, scoresRole:{ media:0,facil:0,befriend:0,coaching:0,event:0,mentor:0 }});
+        $('#resultCard').style.display='none';
+        renderStep();
+      });
+
+      $('#btnCopy').addEventListener('click', ()=>{
+        const payload = {
+          d: demographic,
+          r: topRoles
+        };
+        const base = location.origin + location.pathname;
+        const url = new URL(base);
+        url.searchParams.set('result', btoa(unescape(encodeURIComponent(JSON.stringify(payload)))));
+        navigator.clipboard.writeText(url.toString()).then(()=>{
+          const b = $('#btnCopy'); b.textContent = 'Link copied'; setTimeout(()=>b.textContent = CONFIG.cta?.copy || 'Copy Share Link', 2000);
+        });
+      });
+
+      $('#btnDownload').addEventListener('click', ()=>downloadCard(demographic, d, topRoles));
+    }
+
+    function downloadCard(dKey, d, topRoles){
+      // Render a PNG card via canvas
+      const canvas = document.createElement('canvas');
+      const W=1200, H=630; // social preview size
+      canvas.width=W; canvas.height=H;
+      const ctx = canvas.getContext('2d');
+
+      // background
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0,0,W,H);
+      // accent
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#f24141';
+      ctx.fillRect(0,0,16,H);
+
+      // header
+      ctx.fillStyle = '#fce8e8'; ctx.fillRect(32,32,W-64,100);
+      ctx.fillStyle = '#1b1f24';
+      ctx.font = '700 40px Inter, Arial';
+      ctx.fillText('Volunteer Match', 52, 92);
+
+      // demographic title
+      ctx.font = '800 54px Inter, Arial';
+      ctx.fillText(d.label, 52, 190);
+
+      // blurb
+      wrapText(ctx, d.cardTagline || d.blurb, 52, 240, W-104, 30, '600 22px Inter, Arial', '#667085');
+
+      // roles chips
+      const roleNames = topRoles.map(k=>CONFIG.roles[k]);
+      let y = 340; let x = 52;
+      roleNames.forEach((r)=>{
+        const padX=18, padY=10; ctx.font='600 22px Inter, Arial';
+        const w = Math.ceil(ctx.measureText(r).width) + padX*2; const h=46;
+        ctx.fillStyle = '#ffffff';
+        roundRect(ctx, x, y, w, h, 22); ctx.fill();
+        ctx.strokeStyle = '#e6e7eb'; ctx.stroke();
+        ctx.fillStyle = '#1b1f24'; ctx.fillText(r, x+padX, y+30);
+        x += w + 14; if (x > W-300){ x=52; y += h + 14; }
+      });
+
+      // watermark / logo block
+      ctx.fillStyle = '#f24141';
+      roundRect(ctx, W-180, H-120, 120, 120, 16); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font='800 28px Inter, Arial'; ctx.fillText('VOL', W-140, H-64);
+
+      canvas.toBlob((blob)=>{
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `volunteer-match-${dKey}.png`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      });
+
+      function roundRect(ctx, x, y, w, h, r){
+        const rr = Math.min(r, w/2, h/2);
+        ctx.beginPath();
+        ctx.moveTo(x+rr, y);
+        ctx.arcTo(x+w, y, x+w, y+h, rr);
+        ctx.arcTo(x+w, y+h, x, y+h, rr);
+        ctx.arcTo(x, y+h, x, y, rr);
+        ctx.arcTo(x, y, x+w, y, rr);
+        ctx.closePath();
+      }
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight, font, color){
+        ctx.font = font; ctx.fillStyle = color;
+        const words = text.split(' ');
+        let line = ''; let yy=y;
+        for (let n=0;n<words.length;n++){
+          const test = line + words[n] + ' ';
+          if (ctx.measureText(test).width > maxWidth && n>0){
+            ctx.fillText(line, x, yy); line = words[n] + ' '; yy += lineHeight;
+          } else { line = test; }
+        }
+        ctx.fillText(line, x, yy);
+      }
+    }
+
+    // Navigation
+    $('#btnBack').addEventListener('click', ()=>{
+      if (state.step===0) return;
+      state.step--; renderStep();
+    });
+
+    $('#btnNext').addEventListener('click', ()=>{
+      const total = CONFIG.questions.length;
+      if (state.step < total-1){
+        state.step++; renderStep();
+      } else {
+        renderResult();
+      }
+    });
+
+    // Start
+    renderStep();
+
+    // If URL carries a shared result, show it immediately
+    (function tryLoadShared(){
+      const p = new URLSearchParams(location.search).get('result');
+      if (!p) return;
+      try{
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(p))));
+        // fabricate minimal state for display
+        $('#quizArea').innerHTML = '<div class="q-text">Shared result loaded. You can still take the quiz!</div>';
+        $('#btnNext').textContent = 'Start';
+        $('#btnBack').disabled = true;
+        const d = CONFIG.demographics[decoded.d];
+        if (d){
+          const resultEl = $('#resultCard');
+          resultEl.style.display = 'block';
+          resultEl.innerHTML = `
+            <div class="result-header">
+              <div class="badge">Shared match</div>
+            </div>
+            <div class="demographic">${d.label}</div>
+            <p class="blurb">${d.blurb}</p>
+            <div class="roles">
+              ${(decoded.r||[]).map(k=>`<span class="chip">${CONFIG.roles[k]}</span>`).join('')}
+            </div>
+            <div class="share-row">
+              <button class="btn primary" id="btnDownload">${CONFIG.cta?.download || 'Download Result Card'}</button>
+              <button class="btn" id="btnRestart2">Take the Quiz</button>
+            </div>
+          `;
+          $('#btnDownload').addEventListener('click', ()=>downloadCard(decoded.d, d, decoded.r||[]));
+          $('#btnRestart2').addEventListener('click', ()=>{ $('#resultCard').style.display='none'; renderStep(); });
+        }
+      }catch(e){ /* ignore */ }
+    })();
+
+    // --- Admin panel ---
+    const admin = {
+      open(){ $('#adminPanel').style.display='flex'; $('#adminPanel').setAttribute('aria-hidden','false'); $('#configEditor').value = JSON.stringify(CONFIG, null, 2); },
+      close(){ $('#adminPanel').style.display='none'; $('#adminPanel').setAttribute('aria-hidden','true'); },
+      apply(){
+        try{
+          const next = JSON.parse($('#configEditor').value);
+          localStorage.setItem('volquiz.config.json', JSON.stringify(next));
+          location.reload();
+        }catch(e){ alert('Invalid JSON. Please check and try again.'); }
+      },
+      export(){
+        const blob = new Blob([JSON.stringify(CONFIG, null, 2)], {type:'application/json'});
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'volunteer-quiz-config.json'; a.click(); URL.revokeObjectURL(a.href);
+      },
+      import(){
+        const input = document.createElement('input'); input.type='file'; input.accept='.json,application/json';
+        input.onchange = ()=>{
+          const file = input.files[0]; if (!file) return;
+          const reader = new FileReader(); reader.onload = () => { $('#configEditor').value = reader.result; };
+          reader.readAsText(file);
+        };
+        input.click();
+      }
+    }
+
+    // Show admin if URL hash contains admin, otherwise keep hidden but toggleable
+    if (location.hash.includes('admin')) { $('#toggleAdmin').style.display='block'; } else { $('#toggleAdmin').style.display='block'; }
+
+    $('#toggleAdmin').addEventListener('click', ()=>admin.open());
+    $('#btnCloseAdmin').addEventListener('click', ()=>admin.close());
+    $('#btnApply').addEventListener('click', ()=>admin.apply());
+    $('#btnExport').addEventListener('click', ()=>admin.export());
+    $('#btnImport').addEventListener('click', ()=>admin.import());
+  </script>
+</body>
+</html>
